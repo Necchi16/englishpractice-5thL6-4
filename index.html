@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ランチメニューのねだんを答えよう</title>
+  <title>ランチメニューを注文しよう！</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -63,10 +63,28 @@
   <script type="text/babel">
     const { useState, useEffect, useCallback, useRef } = React;
 
+    // よく使う食べ物・デザート・飲み物などの日本語→英語辞書
     const DIC = {
       'お正月': "New Year's Day", 'ひなまつり': 'Doll Festival', 'こどもの日': "Children's Day", '七夕': 'Star Festival',
       '運動会': 'Sports Day', '大晦日': "New Year's Eve", '富士山': 'Mt. Fuji', 'すし': 'sushi', 'たこ焼き': 'takoyaki', 
-      'ラーメン': 'ramen', '京都': 'Kyoto', '東京': 'Tokyo',
+      'ラーメン': 'ramen', 'カレー': 'curry and rice', 'カレーライス': 'curry and rice', 'うどん': 'udon', 'そば': 'soba',
+      'スパゲッティ': 'spaghetti', 'パスタ': 'pasta', 'サラダ': 'salad', 'ハンバーグ': 'hamburger steak',
+      'フライドチキン': 'fried chicken', 'フライドポテト': 'French fries', 'オムレツ': 'omelet',
+      'ステーキ': 'steak', '焼き魚': 'grilled fish', 'ハンバーガー': 'hamburger',
+      'ホットドッグ': 'hot dog', 'ピザ': 'pizza', 'サンドイッチ': 'sandwich',
+      // デザート
+      'アイスクリーム': 'ice cream', 'アイス': 'ice cream', 'ケーキ': 'cake', 'ショートケーキ': 'shortcake',
+      'チョコレートケーキ': 'chocolate cake', 'プリン': 'pudding', 'パフェ': 'parfait',
+      'ドーナツ': 'donut', 'クッキー': 'cookie', 'パンケーキ': 'pancake', 'アップルパイ': 'apple pie',
+      'ゼリー': 'jelly', 'クレープ': 'crepe', 'フルーツパフェ': 'fruit parfait', 'いちご': 'strawberry',
+      // 飲み物
+      'オレンジジュース': 'orange juice', 'りんごジュース': 'apple juice', 'アップルジュース': 'apple juice',
+      'ぶどうジュース': 'grape juice', 'メロンソーダ': 'melon soda', 'コーラ': 'cola', 'サイダー': 'soda',
+      'お茶': 'tea', '緑茶': 'green tea', '紅茶': 'black tea', '麦茶': 'barley tea',
+      '牛乳': 'milk', 'ミルク': 'milk', '水': 'water', 'コーヒー': 'coffee', 'ココア': 'hot chocolate',
+      'カフェオレ': 'cafe au lait', 'レモネード': 'lemonade', 'カルピス': 'Calpis',
+      // その他
+      '京都': 'Kyoto', '東京': 'Tokyo',
       '春': 'spring', '夏': 'summer', '秋': 'autumn', '冬': 'winter', '日本': 'Japan',
       '同じ': 'same', '違う': 'different', '長い': 'long', '短い': 'short',
       '速い': 'fast', '遅い': 'slow', '驚くべき': 'amazing', '美しい': 'beautiful',
@@ -81,6 +99,8 @@
       { ja: 'フライドチキン', en: 'fried chicken' }, { ja: 'フライドポテト', en: 'French fries' }, { ja: 'オムレツ', en: 'omelet' },
       { ja: 'ステーキ', en: 'steak' }, { ja: '焼き魚', en: 'grilled fish' }, { ja: 'ハンバーガー', en: 'hamburger' },
       { ja: 'ホットドッグ', en: 'hot dog' }, { ja: 'ピザ', en: 'pizza' }, { ja: 'サンドイッチ', en: 'sandwich' },
+      { ja: 'アイスクリーム', en: 'ice cream' }, { ja: 'ケーキ', en: 'cake' }, { ja: 'プリン', en: 'pudding' },
+      { ja: 'オレンジジュース', en: 'orange juice' }, { ja: '緑茶', en: 'green tea' }, { ja: '牛乳', en: 'milk' },
       { ja: 'おいしい', en: 'delicious' }, { ja: '新鮮な', en: 'fresh' }, { ja: '苦い', en: 'bitter' },
       { ja: 'すっぱい', en: 'sour' }, { ja: '辛い', en: 'hot' }, { ja: '甘い', en: 'sweet' },
       { ja: 'しょっぱい', en: 'salty' }, { ja: '冷たい', en: 'cold' }, { ja: 'やわらかい', en: 'soft' }, { ja: 'かたい', en: 'hard' }
@@ -93,9 +113,13 @@
     // 50〜950までの50の倍数
     const PRICE_OPTIONS = Array.from({ length: 19 }, (_, i) => (i + 1) * 50);
 
-    // 音声認識用：英語の数字表記を算用数字に正規化
+    // 音声認識用：英語の数字表記や短縮形を正規化
     const normalizeSpeechText = (str) => {
-      let s = str.toLowerCase().replace(/it's/g, 'its');
+      let s = str.toLowerCase()
+        .replace(/it's/g, 'its')
+        .replace(/it is/g, 'its')
+        .replace(/i'd/g, 'id')
+        .replace(/i would/g, 'id');
       const map = [
         ['nine hundred fifty', '950'], ['nine hundred and fifty', '950'], ['nine hundred', '900'],
         ['eight hundred fifty', '850'], ['eight hundred and fifty', '850'], ['eight hundred', '800'],
@@ -146,10 +170,11 @@
       "https://script.google.com/macros/s/AKfycbz6Jeiu5yDwBOwWpAIicyXdWqtaT-qT7KjP59DU3b7IkP3eDucpggHW1Fxrm2xBbsQL/exec"
     ];
 
+    // 1つめ：食べ物、2つめ：デザート、3つめ：飲み物
     const INITIAL_INPUTS = [
-      { type: 'food1', label: '１つめの食べ物', example: 'すし', action: '', price: '' },
-      { type: 'food2', label: '２つめの食べ物', example: 'たこ焼き', action: '', price: '' },
-      { type: 'food3', label: '３つめの食べ物', example: 'ラーメン', action: '', price: '' }
+      { type: 'food', label: '１つめ（食べ物）', placeholder: '食べ物を日本語で入力', example: 'すし、ラーメン、ピザ', icon: '🍽️', action: '', price: '' },
+      { type: 'dessert', label: '２つめ（デザート）', placeholder: 'デザートを日本語で入力', example: 'アイスクリーム、ケーキ、プリン', icon: '🍰', action: '', price: '' },
+      { type: 'drink', label: '３つめ（飲み物）', placeholder: '飲み物を日本語で入力', example: 'オレンジジュース、お茶、牛乳', icon: '🥤', action: '', price: '' }
     ];
 
     const createEmojiSprite = (emoji, size = 64) => {
@@ -319,10 +344,12 @@
             
             if (gameData.current.frozenFrames === 0 && playerSprite.position.distanceTo(e.position) < 3.5) {
               gameData.current.frozenFrames = 60;
-              if (mountRef.current) {
+              if (mountRef.current && mountRef.current.parentElement) {
                 mountRef.current.parentElement.classList.add('shake-animation');
                 setTimeout(() => {
-                  if(mountRef.current && mountRef.current.parentElement) mountRef.current.parentElement.classList.remove('shake-animation');
+                  if (mountRef.current && mountRef.current.parentElement) {
+                    mountRef.current.parentElement.classList.remove('shake-animation');
+                  }
                 }, 500);
               }
             }
@@ -405,6 +432,63 @@
       );
     };
 
+    // メニュー項目から表示用の文を安全に取得するヘルパー
+    const getMenuItemSentences = (item) => {
+      const en = item?.en || '';
+      const price = item?.price || '';
+      const likeSentence = item?.likeSentence || `I'd like ${en}.`;
+      const priceSentence = item?.priceSentence || item?.sentence || `It's ${price} yen.`;
+      return { likeSentence, priceSentence };
+    };
+
+    // スライド音声練習用のステップ一覧を生成（各品目ごとに4文を練習）
+    const buildPracticeSteps = (menuItems) => {
+      const steps = [];
+      menuItems.forEach((item, idx) => {
+        const { likeSentence, priceSentence } = getMenuItemSentences(item);
+        const categoryName = item.categoryLabel || INITIAL_INPUTS[idx]?.label || `${idx + 1}つめ`;
+        steps.push(
+          {
+            menuIndex: idx,
+            categoryName,
+            itemJa: item.ja,
+            role: '店員さん',
+            roleColor: 'bg-indigo-600',
+            hint: 'お客さんに注文をきこう！',
+            target: 'What would you like?'
+          },
+          {
+            menuIndex: idx,
+            categoryName,
+            itemJa: item.ja,
+            role: 'お客さん',
+            roleColor: 'bg-pink-600',
+            hint: 'ほしいメニューを注文しよう！',
+            target: likeSentence
+          },
+          {
+            menuIndex: idx,
+            categoryName,
+            itemJa: item.ja,
+            role: 'お客さん',
+            roleColor: 'bg-pink-600',
+            hint: 'ねだんをたずねよう！',
+            target: 'How much is it?'
+          },
+          {
+            menuIndex: idx,
+            categoryName,
+            itemJa: item.ja,
+            role: '店員さん',
+            roleColor: 'bg-indigo-600',
+            hint: 'ねだんを答えよう！',
+            target: priceSentence
+          }
+        );
+      });
+      return steps;
+    };
+
     function App() {
       const [step, setStep] = useState('HOME'); 
       const [stepHistory, setStepHistory] = useState(['HOME']);
@@ -417,6 +501,7 @@
       const [inputs, setInputs] = useState(JSON.parse(JSON.stringify(INITIAL_INPUTS)));
       const [translatingState, setTranslatingState] = useState(false);
       const [listeningIdx, setListeningIdx] = useState(null);
+      const [errorMsg, setErrorMsg] = useState("");
       
       const [savedWorks, setSavedWorks] = useState([]);
       const [createdSentences, setCreatedSentences] = useState([]); 
@@ -433,6 +518,7 @@
       const [gachaState, setGachaState] = useState(null); 
       const [quizOptions, setQuizOptions] = useState([]);
 
+      // スライド練習の進行インデックス（0〜11：3品目 × 4フレーズ）
       const [practiceIndex, setPracticeIndex] = useState(0);
 
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -440,8 +526,12 @@
 
       useEffect(() => {
         const load = (key, setter, isObj = false) => {
-          const val = localStorage.getItem(key);
-          if (val) setter(isObj ? JSON.parse(val) : parseInt(val, 10));
+          try {
+            const val = localStorage.getItem(key);
+            if (val) setter(isObj ? JSON.parse(val) : parseInt(val, 10));
+          } catch (e) {
+            console.warn(`Failed to load ${key}`, e);
+          }
         };
         load('wTJapanCoins', setTotalCoins);
         load('wTJapanItems', setItems, true);
@@ -496,6 +586,7 @@
       };
 
       const speak = useCallback((text) => {
+        if (!synth) return;
         if (synth.speaking) synth.cancel();
         const utterThis = new SpeechSynthesisUtterance(text);
         utterThis.lang = 'en-US';
@@ -504,12 +595,14 @@
       }, [synth]);
 
       const goToStep = (newStep) => {
+        setErrorMsg("");
         setStepHistory(prev => [...prev, newStep]);
         setStep(newStep);
         window.scrollTo(0, 0);
       };
 
       const goBack = () => {
+        setErrorMsg("");
         if (stepHistory.length > 1) {
           const newHistory = [...stepHistory];
           newHistory.pop();
@@ -524,42 +617,57 @@
       const startListening = (targetSentence, onSuccess, onFail) => {
         if (!SpeechRecognition) {
           setFeedbackMsg("マイクが使えません。");
-          if(onFail) onFail();
+          if (onFail) onFail();
           return;
         }
-        const recognition = new SpeechRecognition();
-        recognition.lang = 'en-US';
-        setIsListening(true);
-        setFeedbackMsg("");
+        try {
+          const recognition = new SpeechRecognition();
+          recognition.lang = 'en-US';
+          setIsListening(true);
+          setFeedbackMsg("");
 
-        recognition.onresult = (event) => {
-          const rawTrans = event.results[0][0].transcript;
-          const trans = normalizeSpeechText(rawTrans);
-          const target = normalizeSpeechText(targetSentence);
-          
-          const transWords = trans.split(/\s+/).filter(w => w);
-          const targetWords = target.split(/\s+/).filter(w => w);
-          
-          let matchCount = 0;
-          targetWords.forEach(tw => {
-            if (transWords.includes(tw)) matchCount++;
-          });
-          const matchRate = targetWords.length > 0 ? (matchCount / targetWords.length) : 0;
-          
-          if (matchRate >= 0.5 || trans === target) {
-            setFeedbackMsg("Excellent! 👏");
-            setTimeout(() => { setFeedbackMsg(""); onSuccess(); }, 1500);
-          } else {
-            setFeedbackMsg(`おしい！\n(${rawTrans} と聞こえました)`);
-            if(onFail) onFail();
-          }
-        };
-        recognition.onerror = () => { setFeedbackMsg("エラーがおきました。もう一度押してね。"); setIsListening(false); if(onFail) onFail(); };
-        recognition.onend = () => setIsListening(false);
-        recognition.start();
+          recognition.onresult = (event) => {
+            const rawTrans = event.results[0][0].transcript;
+            const trans = normalizeSpeechText(rawTrans);
+            const target = normalizeSpeechText(targetSentence);
+            
+            const transWords = trans.split(/\s+/).filter(w => w);
+            const targetWords = target.split(/\s+/).filter(w => w);
+            
+            let matchCount = 0;
+            targetWords.forEach(tw => {
+              if (transWords.includes(tw)) matchCount++;
+            });
+            const matchRate = targetWords.length > 0 ? (matchCount / targetWords.length) : 0;
+            
+            if (matchRate >= 0.5 || trans === target) {
+              setFeedbackMsg("Excellent! 👏");
+              setTimeout(() => { setFeedbackMsg(""); onSuccess(); }, 1200);
+            } else {
+              setFeedbackMsg(`おしい！\n(${rawTrans} と聞こえました)`);
+              if (onFail) onFail();
+            }
+          };
+          recognition.onerror = () => { setFeedbackMsg("エラーがおきました。もう一度押してね。"); setIsListening(false); if (onFail) onFail(); };
+          recognition.onend = () => setIsListening(false);
+          recognition.start();
+        } catch (e) {
+          setFeedbackMsg("音声認識を開始できませんでした。");
+          setIsListening(false);
+          if (onFail) onFail();
+        }
+      };
+
+      // メニュー更新時にサマリー文字列を再生成するヘルパー
+      const buildCombinedSummary = (menuList) => {
+        return menuList.map(m => {
+          const { likeSentence, priceSentence } = getMenuItemSentences(m);
+          return `${likeSentence} / ${priceSentence}`;
+        }).join(' | ');
       };
 
       const handleTranslateAll = async () => {
+        setErrorMsg("");
         let f1 = inputs[0].action.trim();
         let f2 = inputs[1].action.trim();
         let f3 = inputs[2].action.trim();
@@ -570,7 +678,7 @@
         if (!f1 || !f2 || !f3 || !p1 || !p2 || !p3) return;
 
         if (f1 === f2 || f1 === f3 || f2 === f3) {
-          alert("２つ以上同じ食べ物にすることはできません。ちがう食べ物をえらんでね！");
+          setErrorMsg("２つ以上同じメニューにすることはできません。ちがうものをえらんでね！");
           return;
         }
 
@@ -583,7 +691,7 @@
         try {
           const fetchTranslation = async (text) => {
             try {
-              const res = await fetch(`${GAS_URLS[0]}?text=${encodeURIComponent(text)}`).then(r=>r.json());
+              const res = await fetch(`${GAS_URLS[0]}?text=${encodeURIComponent(text)}`).then(r => r.json());
               return res.text ? res.text.toLowerCase() : text;
             } catch (err) {
               return text;
@@ -598,18 +706,36 @@
         }
 
         const menuItems = [
-          { ja: f1, en: enF1, price: p1, sentence: `It's ${p1} yen.` },
-          { ja: f2, en: enF2, price: p2, sentence: `It's ${p2} yen.` },
-          { ja: f3, en: enF3, price: p3, sentence: `It's ${p3} yen.` }
+          {
+            categoryLabel: inputs[0].label,
+            ja: f1, en: enF1, price: p1,
+            likeSentence: `I'd like ${enF1}.`,
+            priceSentence: `It's ${p1} yen.`,
+            sentence: `It's ${p1} yen.`
+          },
+          {
+            categoryLabel: inputs[1].label,
+            ja: f2, en: enF2, price: p2,
+            likeSentence: `I'd like ${enF2}.`,
+            priceSentence: `It's ${p2} yen.`,
+            sentence: `It's ${p2} yen.`
+          },
+          {
+            categoryLabel: inputs[2].label,
+            ja: f3, en: enF3, price: p3,
+            likeSentence: `I'd like ${enF3}.`,
+            priceSentence: `It's ${p3} yen.`,
+            sentence: `It's ${p3} yen.`
+          }
         ];
         
-        let finalSentence = menuItems.map(m => `${m.en}: ${m.sentence}`).join(' / ');
+        let finalSentence = buildCombinedSummary(menuItems);
 
         setTranslatingState(false);
         
         const isDuplicate = createdSentences.some(s => s.toLowerCase() === finalSentence.toLowerCase());
         if (isDuplicate) {
-          alert("その組み合わせはもう作ったことがあるよ！ちがう食べ物やねだんにしてみよう。");
+          setErrorMsg("その組み合わせはもう作ったことがあるよ！ちがうメニューやねだんにしてみよう。");
           return;
         }
 
@@ -708,7 +834,7 @@
       );
 
       const HomeButton = () => (
-        <button onClick={() => { setStep('HOME'); setStepHistory(['HOME']); }} className="absolute top-4 right-4 bg-indigo-100/90 px-4 py-2 rounded-full shadow-md font-bold text-indigo-800 border-2 border-indigo-300 hover:bg-indigo-200 z-20 transition-colors">
+        <button onClick={() => { setErrorMsg(""); setStep('HOME'); setStepHistory(['HOME']); }} className="absolute top-4 right-4 bg-indigo-100/90 px-4 py-2 rounded-full shadow-md font-bold text-indigo-800 border-2 border-indigo-300 hover:bg-indigo-200 z-20 transition-colors">
           🏠 ホーム
         </button>
       );
@@ -724,7 +850,12 @@
           <div className="min-h-screen p-4 md:p-8 flex flex-col justify-center relative bg-indigo-50 pb-20">
             <div className="max-w-3xl w-full mx-auto bg-white rounded-3xl shadow-xl border-4 border-indigo-200 overflow-hidden">
               <div className="bg-gradient-to-r from-indigo-500 to-blue-600 p-8 text-center text-white">
-                <h1 className="text-3xl md:text-4xl font-extrabold drop-shadow-md">ランチメニューの<br/><span className="text-xl md:text-2xl opacity-90 mt-2 block">ねだんを答えよう（店員さん）</span></h1>
+                <h1 className="text-3xl md:text-4xl font-extrabold drop-shadow-md">
+                  ランチメニューを注文しよう！
+                  <span className="text-lg md:text-xl opacity-95 mt-2 block font-normal">
+                    食べ物・デザート・飲み物とねだんの会話
+                  </span>
+                </h1>
               </div>
               <div className="p-6 text-center">
                 
@@ -748,6 +879,7 @@
                 
                 <button onClick={() => { 
                     setInputs(JSON.parse(JSON.stringify(INITIAL_INPUTS))); 
+                    setErrorMsg("");
                     goToStep('INPUT'); 
                   }} 
                   className="w-full bg-red-500 hover:bg-red-600 text-white text-2xl font-bold py-6 rounded-2xl shadow-lg transform transition hover:scale-105 mb-8">
@@ -764,7 +896,7 @@
                     <div className="text-7xl mb-2 drop-shadow-md">{currentStage.emoji}</div>
                     <div className="font-bold text-indigo-800 mb-2 text-xl">{currentStage.name} (Lv.{level})</div>
                     <div className="w-full bg-gray-200 rounded-full h-4 mb-2 overflow-hidden border border-gray-300">
-                      <div className="bg-blue-500 h-4 rounded-full transition-all duration-500" style={{ width: nextReq === 'MAX' ? '100%' : `${(exp / nextReq) * 100}%` }}></div>
+                      <div className="bg-blue-500 h-4 rounded-full transition-all duration-500" style={{ width: nextReq === 'MAX' ? '100%' : `${Math.min(100, (exp / nextReq) * 100)}%` }}></div>
                     </div>
                     <div className="text-xs font-bold text-gray-500 mb-4">EXP: {exp} / {nextReq}</div>
                     
@@ -827,7 +959,7 @@
                           </button>
                         ))}
                       </div>
-                      {feedbackMsg && <p className="text-red-500 font-bold mt-4 animate-shake">{feedbackMsg}</p>}
+                      {feedbackMsg && <p className="text-red-500 font-bold mt-4">{feedbackMsg}</p>}
                     </div>
                   )}
                   {gachaState.phase === 'voice' && (
@@ -855,16 +987,9 @@
                       )}
 
                       <p className="font-bold text-gray-600 mb-4">{isListening ? "はなしてね..." : "マイクをおして発音！"}</p>
-                      {feedbackMsg && <p className="text-blue-600 font-bold mb-4">{feedbackMsg}</p>}
+                      {feedbackMsg && <p className="text-blue-600 font-bold mb-4 whitespace-pre-line">{feedbackMsg}</p>}
 
                       <button onClick={() => setGachaState(null)} className="text-gray-500 underline font-bold mt-4 block w-full bg-gray-100 py-2 rounded-lg hover:bg-gray-200">スキップしてボーナスを諦める</button>
-                    </div>
-                  )}
-                  {gachaState.phase === 'animation' && (
-                    <div className="animate-pulse flex flex-col items-center justify-center py-8">
-                      <div className="text-8xl mb-6 animate-bounce">🎁</div>
-                      <h3 className="text-3xl font-bold text-yellow-600 mb-2">ガチャを引いています...</h3>
-                      <p className="text-gray-500 font-bold">何が出るかな？</p>
                     </div>
                   )}
                   {gachaState.phase === 'result' && (
@@ -895,37 +1020,53 @@
             <BackButton />
             <HomeButton />
             <div className="w-full max-w-xl text-center pb-24 mt-8">
-              <h2 className="text-2xl font-bold text-indigo-700 mb-6 bg-white py-3 px-4 rounded-full border-4 border-indigo-200 shadow-sm">食べ物と ねだんを きめよう！</h2>
+              <h2 className="text-xl md:text-2xl font-bold text-indigo-700 mb-6 bg-white py-3 px-4 rounded-full border-4 border-indigo-200 shadow-sm">
+                食べ物・デザート・飲み物と<br className="md:hidden"/>ねだんを きめよう！
+              </h2>
               
               <div className="bg-white p-6 rounded-2xl mb-6 border-4 border-indigo-100 shadow-md text-left">
                 {inputs.map((inp, idx) => (
                   <div key={idx} className="mb-6 border-b-2 border-dashed border-gray-200 pb-6 last:border-0 last:pb-0">
-                    <h3 className="font-bold text-gray-700 mb-2 flex items-center">✨ {idx + 1}. {inp.label} {inp.example && <span className="ml-2 text-xs font-normal text-gray-400">例: {inp.example}</span>}</h3>
+                    <h3 className="font-bold text-gray-700 mb-2 flex items-center flex-wrap gap-1">
+                      <span>{inp.icon} {inp.label}</span>
+                      {inp.example && <span className="ml-2 text-xs font-normal text-gray-400">例: {inp.example}</span>}
+                    </h3>
                     
                     <div className="flex items-center gap-3 mb-3">
                       <button onClick={() => {
                         if (!SpeechRecognition) {
-                          alert("マイクが使えません。");
+                          setErrorMsg("このブラウザではマイクが使えません。キーボードで入力してね。");
                           return;
                         }
-                        const recognition = new SpeechRecognition();
-                        recognition.lang = 'ja-JP';
-                        setListeningIdx(idx);
-                        recognition.onresult = (event) => {
-                          const trans = event.results[0][0].transcript;
-                          const newInputs = [...inputs];
-                          newInputs[idx].action = trans;
-                          setInputs(newInputs);
-                        };
-                        recognition.onend = () => setListeningIdx(null);
-                        recognition.start();
+                        try {
+                          const recognition = new SpeechRecognition();
+                          recognition.lang = 'ja-JP';
+                          setListeningIdx(idx);
+                          setErrorMsg("");
+                          recognition.onresult = (event) => {
+                            const trans = event.results[0][0].transcript;
+                            const newInputs = [...inputs];
+                            newInputs[idx].action = trans;
+                            setInputs(newInputs);
+                          };
+                          recognition.onerror = () => {
+                            setErrorMsg("マイクの読み取りに失敗しました。もう一度ためしてね。");
+                            setListeningIdx(null);
+                          };
+                          recognition.onend = () => setListeningIdx(null);
+                          recognition.start();
+                        } catch (e) {
+                          setErrorMsg("マイクを開始できませんでした。");
+                          setListeningIdx(null);
+                        }
                       }} className={`shrink-0 w-14 h-14 rounded-full shadow-md text-2xl flex items-center justify-center transition ${listeningIdx === idx ? 'bg-red-500 text-white animate-pulse' : 'bg-blue-100 text-blue-600 hover:bg-blue-200'}`}>🎤</button>
                       
                       <input type="text" value={inp.action || ''} onChange={e => {
+                        setErrorMsg("");
                         const newInputs = [...inputs];
                         newInputs[idx].action = e.target.value;
                         setInputs(newInputs);
-                      }} className="flex-1 p-3 border-2 border-indigo-200 rounded-xl font-bold text-xl focus:outline-none focus:border-indigo-400 bg-indigo-50 min-h-[56px] text-gray-700" placeholder="食べ物を日本語で入力" />
+                      }} className="flex-1 p-3 border-2 border-indigo-200 rounded-xl font-bold text-xl focus:outline-none focus:border-indigo-400 bg-indigo-50 min-h-[56px] text-gray-700" placeholder={inp.placeholder} />
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -933,6 +1074,7 @@
                       <select
                         value={inp.price}
                         onChange={e => {
+                          setErrorMsg("");
                           const newInputs = [...inputs];
                           newInputs[idx].price = e.target.value;
                           setInputs(newInputs);
@@ -947,6 +1089,12 @@
                     </div>
                   </div>
                 ))}
+
+                {errorMsg && (
+                  <div className="bg-red-50 border-2 border-red-300 text-red-700 font-bold p-3 rounded-xl mb-4 text-sm text-center">
+                    ⚠️ {errorMsg}
+                  </div>
+                )}
                 
                 {translatingState ? (
                   <div className="bg-blue-50 p-4 rounded-xl border-2 border-blue-200 mt-4 text-center animate-pulse">
@@ -957,7 +1105,8 @@
                     <div className="bg-yellow-50 p-4 rounded-xl border-2 border-yellow-200 mt-4 text-left">
                       <p className="text-sm font-bold text-gray-700">⚠️ おねがい</p>
                       <ul className="text-xs font-bold text-gray-600 list-disc ml-5 mt-1">
-                        <li>3つのわくに「同じ食べ物」を2つ以上いれることはできません。</li>
+                        <li>1つめは「食べ物」、2つめは「デザート」、3つめは「飲み物」をいれてね。</li>
+                        <li>3つのわくに「同じもの」を2つ以上いれることはできません。</li>
                         <li>ねだんは 50〜950円の 50の倍数からえらんでね。</li>
                         <li>前に作ったスライドと「まったく同じ組み合わせ」は作れません。</li>
                       </ul>
@@ -967,7 +1116,7 @@
                     </button>
                   </>
                 )}
-                {!isAllInputsFilled && <p className="text-center text-sm text-red-500 font-bold mt-3">※3つの食べ物とねだんをすべて入力してね！</p>}
+                {!isAllInputsFilled && <p className="text-center text-sm text-red-500 font-bold mt-3">※食べ物・デザート・飲み物と、それぞれのねだんをすべて入力してね！</p>}
               </div>
             </div>
           </div>
@@ -981,23 +1130,103 @@
             <HomeButton />
             <div className="w-full max-w-4xl bg-white p-4 md:p-8 rounded-3xl shadow-xl border-4 border-yellow-300 mb-20 mt-12">
               <h2 className="text-3xl font-bold text-yellow-700 mb-4 text-center">📝 ノートに 書きうつそう！</h2>
-              <p className="text-center font-bold text-gray-600 mb-6">「How much is it?」と聞かれたときの 店員さんの答えを ノートに書いてね。<br/>書きおわったら、先生に チェックしてもらおう！</p>
+              <p className="text-center font-bold text-gray-600 mb-6">
+                店員さんとお客さんの 4つの会話表現を ノートに書いてね。<br/>
+                書きおわったら、先生に チェックしてもらおう！
+              </p>
               
-              <div className="bg-white border-2 border-gray-300 p-4 md:p-8 rounded-xl shadow-inner mb-8 space-y-6 bg-[url('https://www.transparenttextures.com/patterns/lined-paper-2.png')]">
-                {menuItems.map((item, idx) => (
-                  <div key={idx} className="text-left w-full overflow-x-auto pb-2 custom-scrollbar">
-                    <div className="text-sm font-bold text-indigo-700 mb-1">
-                      {idx + 1}. {item.ja} ({item.en})
-                    </div>
-                    <div className="min-w-max">
-                      <div className="four-lines-bg rounded-lg border-2 border-gray-200 shadow-sm flex min-w-max bg-white/80">
-                        <span className="font-note font-bold px-4 text-gray-800 flex items-baseline flex-nowrap">
-                          {item.sentence}
-                        </span>
-                      </div>
+              <div className="bg-white border-2 border-gray-300 p-4 md:p-8 rounded-xl shadow-inner mb-8 space-y-8 bg-[url('https://www.transparenttextures.com/patterns/lined-paper-2.png')]">
+                
+                {/* 1. What would you like? */}
+                <div className="text-left w-full overflow-x-auto pb-2 custom-scrollbar">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-sm font-bold text-indigo-700 bg-indigo-100 px-3 py-1 rounded-full">
+                      ① 店員さんのしつもん（何になさいますか？）
+                    </span>
+                    <button onClick={() => speak("What would you like?")} className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1 rounded-full text-sm border border-blue-300">🔊 きく</button>
+                  </div>
+                  <div className="min-w-max">
+                    <div className="four-lines-bg rounded-lg border-2 border-indigo-200 shadow-sm flex min-w-max bg-white/85">
+                      <span className="font-note font-bold px-4 text-gray-800 flex items-baseline flex-nowrap">
+                        What would you like?
+                      </span>
                     </div>
                   </div>
-                ))}
+                </div>
+
+                {/* 2. I'd like ~. (食べ物・デザート・飲み物) */}
+                <div className="space-y-4">
+                  <div className="text-sm font-bold text-pink-700 bg-pink-100 px-3 py-1 rounded-full inline-block">
+                    ② お客さんの注文（〜をください。）
+                  </div>
+                  {menuItems.map((item, idx) => {
+                    const { likeSentence } = getMenuItemSentences(item);
+                    const catLabel = item.categoryLabel || INITIAL_INPUTS[idx]?.label || `${idx + 1}つめ`;
+                    return (
+                      <div key={`like-${idx}`} className="text-left w-full overflow-x-auto pb-2 custom-scrollbar">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-sm font-bold text-gray-700">
+                            {catLabel}：{item.ja} ({item.en})
+                          </span>
+                          <button onClick={() => speak(likeSentence)} className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1 rounded-full text-sm border border-blue-300">🔊 きく</button>
+                        </div>
+                        <div className="min-w-max">
+                          <div className="four-lines-bg rounded-lg border-2 border-pink-200 shadow-sm flex min-w-max bg-white/85">
+                            <span className="font-note font-bold px-4 text-gray-800 flex items-baseline flex-nowrap">
+                              {likeSentence}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* 3. How much is it? */}
+                <div className="text-left w-full overflow-x-auto pb-2 custom-scrollbar">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-sm font-bold text-pink-700 bg-pink-100 px-3 py-1 rounded-full">
+                      ③ お客さんのしつもん（いくらですか？）
+                    </span>
+                    <button onClick={() => speak("How much is it?")} className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1 rounded-full text-sm border border-blue-300">🔊 きく</button>
+                  </div>
+                  <div className="min-w-max">
+                    <div className="four-lines-bg rounded-lg border-2 border-pink-200 shadow-sm flex min-w-max bg-white/85">
+                      <span className="font-note font-bold px-4 text-gray-800 flex items-baseline flex-nowrap">
+                        How much is it?
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. It's ~ yen. (食べ物・デザート・飲み物) */}
+                <div className="space-y-4">
+                  <div className="text-sm font-bold text-indigo-700 bg-indigo-100 px-3 py-1 rounded-full inline-block">
+                    ④ 店員さんの答え（〜円です。）
+                  </div>
+                  {menuItems.map((item, idx) => {
+                    const { priceSentence } = getMenuItemSentences(item);
+                    const catLabel = item.categoryLabel || INITIAL_INPUTS[idx]?.label || `${idx + 1}つめ`;
+                    return (
+                      <div key={`price-${idx}`} className="text-left w-full overflow-x-auto pb-2 custom-scrollbar">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-sm font-bold text-gray-700">
+                            {catLabel}：{item.ja} ({item.price}円)
+                          </span>
+                          <button onClick={() => speak(priceSentence)} className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold px-3 py-1 rounded-full text-sm border border-blue-300">🔊 きく</button>
+                        </div>
+                        <div className="min-w-max">
+                          <div className="four-lines-bg rounded-lg border-2 border-indigo-200 shadow-sm flex min-w-max bg-white/85">
+                            <span className="font-note font-bold px-4 text-gray-800 flex items-baseline flex-nowrap">
+                              {priceSentence}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
               </div>
               
               <button onClick={() => goToStep('TEACHER_CHECK')} className="w-full bg-red-500 hover:bg-red-600 text-white text-xl font-bold py-5 rounded-2xl shadow-lg animate-pulse">
@@ -1015,42 +1244,64 @@
             <HomeButton />
             <div className="w-full max-w-3xl bg-white p-4 md:p-8 rounded-3xl shadow-2xl border-8 border-gray-400 relative mt-12">
               <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-gray-600 text-white px-8 py-2 rounded-full font-bold text-xl shadow-md tracking-wider">先生専用 修正画面</div>
-              <p className="text-center font-bold text-gray-700 mt-6 mb-6">児童のノートを確認し、必要であれば以下の英文を手直ししてください。<br/>修正内容はスライドに反映されます。</p>
+              <p className="text-center font-bold text-gray-700 mt-6 mb-6">児童のノート（What would you like? / I'd like ~. / How much is it? / It's ~ yen.）を確認し、必要であれば以下の英文を手直ししてください。<br/>修正内容はスライドに反映されます。</p>
               
-              <div className="space-y-4 mb-8">
-                {menuItems.map((item, idx) => (
-                  <div key={idx} className="bg-gray-100 p-4 rounded-xl border border-gray-200">
-                    <label className="block text-sm font-bold text-teal-700 mb-2">
-                      {idx + 1}. {item.ja}（英語名・答える文）
-                    </label>
-                    <div className="flex flex-col md:flex-row gap-3">
-                      <input 
-                        type="text" 
-                        value={item.en} 
-                        onChange={e => {
-                          const updated = [...menuItems];
-                          updated[idx] = { ...updated[idx], en: e.target.value };
-                          const combined = updated.map(m => `${m.en}: ${m.sentence}`).join(' / ');
-                          setViewingWork({ ...viewingWork, menuItems: updated, sentence: combined });
-                        }}
-                        className="p-2 border-2 border-gray-300 rounded-lg font-note text-xl text-gray-700 bg-white md:w-1/3"
-                        placeholder="英語の食べ物名"
-                      />
-                      <input 
-                        type="text" 
-                        value={item.sentence} 
-                        onChange={e => {
-                          const updated = [...menuItems];
-                          updated[idx] = { ...updated[idx], sentence: e.target.value };
-                          const combined = updated.map(m => `${m.en}: ${m.sentence}`).join(' / ');
-                          setViewingWork({ ...viewingWork, menuItems: updated, sentence: combined });
-                        }}
-                        className="p-2 border-2 border-teal-400 rounded-lg font-note text-xl text-teal-700 bg-white flex-1"
-                        placeholder="It's 500 yen."
-                      />
+              <div className="space-y-5 mb-8">
+                {menuItems.map((item, idx) => {
+                  const { likeSentence, priceSentence } = getMenuItemSentences(item);
+                  const catLabel = item.categoryLabel || INITIAL_INPUTS[idx]?.label || `${idx + 1}つめ`;
+                  return (
+                    <div key={idx} className="bg-gray-100 p-4 rounded-xl border border-gray-300 space-y-3">
+                      <label className="block text-sm font-bold text-teal-800">
+                        {catLabel}：{item.ja}
+                      </label>
+                      <div className="flex flex-col md:flex-row gap-3">
+                        <div className="md:w-1/3">
+                          <span className="text-xs font-bold text-gray-500 block mb-1">英語名</span>
+                          <input 
+                            type="text" 
+                            value={item.en} 
+                            onChange={e => {
+                              const updated = [...menuItems];
+                              updated[idx] = { ...updated[idx], en: e.target.value };
+                              setViewingWork({ ...viewingWork, menuItems: updated, sentence: buildCombinedSummary(updated) });
+                            }}
+                            className="w-full p-2 border-2 border-gray-300 rounded-lg font-note text-xl text-gray-700 bg-white"
+                            placeholder="英語名"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <span className="text-xs font-bold text-pink-600 block mb-1">注文する文 (I'd like ~.)</span>
+                          <input 
+                            type="text" 
+                            value={likeSentence} 
+                            onChange={e => {
+                              const updated = [...menuItems];
+                              updated[idx] = { ...updated[idx], likeSentence: e.target.value };
+                              setViewingWork({ ...viewingWork, menuItems: updated, sentence: buildCombinedSummary(updated) });
+                            }}
+                            className="w-full p-2 border-2 border-pink-300 rounded-lg font-note text-xl text-pink-700 bg-white"
+                            placeholder="I'd like sushi."
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-xs font-bold text-teal-600 block mb-1">ねだんを答える文 (It's ~ yen.)</span>
+                        <input 
+                          type="text" 
+                          value={priceSentence} 
+                          onChange={e => {
+                            const updated = [...menuItems];
+                            updated[idx] = { ...updated[idx], priceSentence: e.target.value, sentence: e.target.value };
+                            setViewingWork({ ...viewingWork, menuItems: updated, sentence: buildCombinedSummary(updated) });
+                          }}
+                          className="w-full p-2 border-2 border-teal-400 rounded-lg font-note text-xl text-teal-700 bg-white"
+                          placeholder="It's 500 yen."
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               
               <button onClick={() => {
@@ -1070,9 +1321,9 @@
                            viewingWork.img3 && viewingWork.img3.trim() !== "";
         
         const menuItems = viewingWork.menuItems || [];
-        let keyword1 = menuItems[0]?.ja || viewingWork?.inputs?.[0]?.action || 'Japan Food';
-        let keyword2 = menuItems[1]?.ja || viewingWork?.inputs?.[1]?.action || 'Japan Food';
-        let keyword3 = menuItems[2]?.ja || viewingWork?.inputs?.[2]?.action || 'Japan Food';
+        let keyword1 = menuItems[0]?.ja || viewingWork?.inputs?.[0]?.action || 'すし';
+        let keyword2 = menuItems[1]?.ja || viewingWork?.inputs?.[1]?.action || 'アイスクリーム';
+        let keyword3 = menuItems[2]?.ja || viewingWork?.inputs?.[2]?.action || 'オレンジジュース';
         
         content = (
           <div className="min-h-screen p-4 flex flex-col items-center py-12 relative bg-indigo-50">
@@ -1082,43 +1333,60 @@
               <h2 className="text-2xl font-bold text-indigo-700 mb-6 text-center">スライドの文章を かくにん・修正しよう✍️</h2>
               
               <div className="bg-gray-50 p-4 rounded-2xl border-2 border-gray-200 shadow-inner mb-8 space-y-4">
-                {menuItems.map((item, idx) => (
-                  <div key={idx} className="bg-white p-3 rounded-xl border border-indigo-100">
-                    <div className="text-xs font-bold text-gray-500 mb-1">{idx + 1}. {item.ja} ({item.en})</div>
-                    <div className="flex items-center gap-2">
-                      <input 
-                        type="text" 
-                        value={item.sentence} 
-                        onChange={e => {
-                          const updated = [...menuItems];
-                          updated[idx] = { ...updated[idx], sentence: e.target.value };
-                          const combined = updated.map(m => `${m.en}: ${m.sentence}`).join(' / ');
-                          setViewingWork({ ...viewingWork, menuItems: updated, sentence: combined });
-                        }}
-                        className="flex-1 p-2 border-2 border-indigo-200 rounded-lg font-note text-xl text-gray-800 focus:outline-none focus:border-indigo-400"
-                      />
-                      <button onClick={() => speak(item.sentence)} className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold py-2 px-3 rounded-lg shadow-sm border border-blue-300">🔊</button>
+                {menuItems.map((item, idx) => {
+                  const { likeSentence, priceSentence } = getMenuItemSentences(item);
+                  const catLabel = item.categoryLabel || INITIAL_INPUTS[idx]?.label || `${idx + 1}つめ`;
+                  return (
+                    <div key={idx} className="bg-white p-3 rounded-xl border border-indigo-100 space-y-2">
+                      <div className="text-xs font-bold text-indigo-700">{catLabel}：{item.ja} ({item.en})</div>
+                      <div className="flex items-center gap-2">
+                        <input 
+                          type="text" 
+                          value={likeSentence} 
+                          onChange={e => {
+                            const updated = [...menuItems];
+                            updated[idx] = { ...updated[idx], likeSentence: e.target.value };
+                            setViewingWork({ ...viewingWork, menuItems: updated, sentence: buildCombinedSummary(updated) });
+                          }}
+                          className="flex-1 p-2 border-2 border-pink-200 rounded-lg font-note text-xl text-gray-800 focus:outline-none focus:border-pink-400"
+                        />
+                        <button onClick={() => speak(likeSentence)} className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold py-2 px-3 rounded-lg shadow-sm border border-blue-300">🔊</button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input 
+                          type="text" 
+                          value={priceSentence} 
+                          onChange={e => {
+                            const updated = [...menuItems];
+                            updated[idx] = { ...updated[idx], priceSentence: e.target.value, sentence: e.target.value };
+                            setViewingWork({ ...viewingWork, menuItems: updated, sentence: buildCombinedSummary(updated) });
+                          }}
+                          className="flex-1 p-2 border-2 border-indigo-200 rounded-lg font-note text-xl text-gray-800 focus:outline-none focus:border-indigo-400"
+                        />
+                        <button onClick={() => speak(priceSentence)} className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold py-2 px-3 rounded-lg shadow-sm border border-blue-300">🔊</button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <h2 className="text-2xl font-bold text-indigo-700 mb-6 text-center">スライドの がぞうを さがそう🖼️</h2>
               
               <div className="space-y-6">
                 {[
-                  { key: 'img1', keyword: keyword1, label: '１つめ' },
-                  { key: 'img2', keyword: keyword2, label: '２つめ' },
-                  { key: 'img3', keyword: keyword3, label: '３つめ' }
+                  { key: 'img1', keyword: keyword1, label: '１つめ（食べ物）' },
+                  { key: 'img2', keyword: keyword2, label: '２つめ（デザート）' },
+                  { key: 'img3', keyword: keyword3, label: '３つめ（飲み物）' }
                 ].map((item, idx) => (
                   <div key={idx} className="bg-gray-50 p-4 rounded-xl border-2 border-gray-200 shadow-sm">
-                    <h3 className="font-bold text-indigo-800 mb-2">{item.label}の食べ物: {item.keyword}</h3>
+                    <h3 className="font-bold text-indigo-800 mb-2">{item.label}: {item.keyword}</h3>
                     <a href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.keyword)}`} target="_blank" rel="noopener noreferrer" className="inline-block mb-4 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold py-2 px-4 rounded-xl shadow-sm border border-indigo-300 transition-colors w-full text-center">
                       🔍 「{item.keyword}」で 画像けんさく
                     </a>
 
                     <label className="block text-sm font-bold text-gray-600 mb-2">画像アドレスをはりつけ</label>
                     <input type="text" value={viewingWork[item.key] || ''} onChange={e => {
+                      setErrorMsg("");
                       setViewingWork({...viewingWork, [item.key]: e.target.value});
                     }} placeholder="https://..." className="w-full p-4 border-2 border-gray-300 rounded-xl text-sm font-bold focus:outline-none focus:border-indigo-500 bg-white mb-4" />
                     
@@ -1130,6 +1398,12 @@
                   </div>
                 ))}
               </div>
+
+              {errorMsg && (
+                <div className="bg-red-50 border-2 border-red-300 text-red-700 font-bold p-3 rounded-xl mt-6 text-sm text-center">
+                  ⚠️ {errorMsg}
+                </div>
+              )}
               
               <button onClick={() => { 
                   if (canProceed) {
@@ -1145,7 +1419,7 @@
                     setFeedbackMsg("");
                     goToStep('VIEW_SLIDESHOW'); 
                   } else {
-                    alert("3つすべての画像アドレスを入れてね！");
+                    setErrorMsg("3つすべての画像アドレスを入れてね！");
                   }
                 }} 
                 className={`w-full mt-8 text-white text-xl font-bold py-5 rounded-2xl shadow-lg transition transform ${canProceed ? 'bg-blue-500 hover:bg-blue-600 hover:-translate-y-1' : 'bg-gray-400 cursor-not-allowed'}`}>
@@ -1167,18 +1441,37 @@
         };
 
         const menuItems = viewingWork.menuItems || [
-          { ja: '1つめ', en: 'item 1', sentence: viewingWork.sentence }
+          { categoryLabel: '１つめ（食べ物）', ja: '1つめ', en: 'item 1', price: '500', likeSentence: "I'd like item 1.", priceSentence: viewingWork.sentence }
         ];
-        const currentItem = menuItems[practiceIndex] || menuItems[0];
-        const targetSentence = currentItem ? currentItem.sentence : '';
+        const practiceSteps = buildPracticeSteps(menuItems);
+        const currentPractice = practiceSteps[practiceIndex] || practiceSteps[0];
+        const targetSentence = currentPractice ? currentPractice.target : '';
+
+        // 次のステップへ進む共通処理
+        const advancePracticeStep = (isSpecialClear = false) => {
+          if (practiceIndex < practiceSteps.length - 1) {
+            setFeedbackMsg(isSpecialClear ? "3回がんばったね！ つぎのフレーズへ進もう！" : "Good! つぎのフレーズを言ってみよう！");
+            setPracticeIndex(prev => prev + 1);
+          } else {
+            setLocalVoiceCleared(true);
+            if (!viewingWork.hasPlayedGame) {
+              setFeedbackMsg(isSpecialClear ? "3回がんばったね！ ゲームができるようになったよ！" : "Great! 🎉 ゲームができるようになったよ！"); 
+              setCanPlayGame(true); 
+              updateWorkGameStatus(viewingWork.date);
+            } else {
+              setFeedbackMsg(isSpecialClear ? "3回がんばったね！ (プレイ済み)" : "Great! 🎉 (このスライドでのゲームはプレイ済みだよ)");
+            }
+          }
+          setSlideFailCount(0);
+        };
 
         content = (
           <div id="slide-fullscreen-container" className="fixed inset-0 bg-black flex flex-col z-50">
             <div className="flex-1 flex items-center justify-center p-2 md:p-8">
-              <div className="w-full h-full max-h-[90vh] max-w-5xl slide-bg rounded-xl md:rounded-3xl shadow-[0_0_50px_rgba(255,255,255,0.2)] overflow-hidden relative flex flex-col border-4 border-gray-800">
+              <div className="w-full h-full max-h-[92vh] max-w-5xl slide-bg rounded-xl md:rounded-3xl shadow-[0_0_50px_rgba(255,255,255,0.2)] overflow-hidden relative flex flex-col border-4 border-gray-800">
                 
                 <button onClick={toggleFullscreen} className="absolute top-4 right-20 bg-gray-800/80 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg z-20 hover:bg-gray-700 border border-gray-600 backdrop-blur" title="全画面表示">⛶</button>
-                <button onClick={() => speak(targetSentence)} className="absolute top-4 right-4 bg-indigo-500 text-white w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-lg z-20 hover:bg-indigo-600 border-2 border-white">🔊</button>
+                <button onClick={() => speak(targetSentence)} className="absolute top-4 right-4 bg-indigo-500 text-white w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-lg z-20 hover:bg-indigo-600 border-2 border-white" title="お手本を聞く">🔊</button>
                 
                 <button onClick={() => {
                   if (document.fullscreenElement) document.exitFullscreen(); 
@@ -1187,17 +1480,20 @@
                   ✏️ 修正する
                 </button>
 
-                <div className="flex-1 min-h-0 w-full flex flex-col md:flex-row items-center justify-center bg-gray-900 relative gap-4 p-4 md:p-8">
+                {/* 画像エリア（練習中のメニューをハイライト） */}
+                <div className="flex-1 min-h-0 w-full flex flex-col md:flex-row items-center justify-center bg-gray-900 relative gap-4 p-4 md:p-6">
                   {[viewingWork.img1, viewingWork.img2, viewingWork.img3].map((img, idx) => {
                     const item = menuItems[idx];
-                    const isActive = !localVoiceCleared && idx === practiceIndex;
+                    const isActive = !localVoiceCleared && currentPractice && idx === currentPractice.menuIndex;
+                    const catLabel = item?.categoryLabel || INITIAL_INPUTS[idx]?.label || '';
                     return img ? (
-                      <div key={idx} className={`flex-1 w-full h-full flex flex-col items-center justify-center overflow-hidden rounded-xl p-2 transition-all duration-300 ${isActive ? 'ring-4 ring-yellow-400 bg-gray-800/80 scale-105' : 'opacity-70'}`}>
-                        <img src={img} alt={`slide ${idx}`} className="max-w-full max-h-[75%] object-contain rounded-lg shadow-md border-2 border-gray-700" />
+                      <div key={idx} className={`flex-1 w-full h-full flex flex-col items-center justify-center overflow-hidden rounded-xl p-2 transition-all duration-300 ${isActive ? 'ring-4 ring-yellow-400 bg-gray-800/90 scale-105' : 'opacity-60'}`}>
+                        <span className="text-xs font-bold text-indigo-300 mb-1">{catLabel}</span>
+                        <img src={img} alt={`slide ${idx}`} className="max-w-full max-h-[70%] object-contain rounded-lg shadow-md border-2 border-gray-700" />
                         {item && (
                           <div className="mt-2 text-center">
-                            <span className="text-white font-bold text-lg md:text-xl font-note">{item.en}</span>
-                            <span className="ml-2 text-yellow-300 font-bold text-sm md:text-base">({item.price} yen)</span>
+                            <span className="text-white font-bold text-base md:text-lg font-note">{item.en}</span>
+                            <span className="ml-2 text-yellow-300 font-bold text-sm">({item.price} yen)</span>
                           </div>
                         )}
                       </div>
@@ -1208,87 +1504,69 @@
                   )}
                 </div>
                 
-                <div className="shrink-0 w-full bg-black px-4 py-4 md:py-6 flex flex-col items-center justify-center text-center border-t-2 border-gray-800 min-h-[32vh]">
+                {/* 音声入力練習エリア */}
+                <div className="shrink-0 w-full bg-black px-4 py-4 md:py-5 flex flex-col items-center justify-center text-center border-t-2 border-gray-800 min-h-[34vh]">
                   
                   {!localVoiceCleared ? (
                     <div className="bg-gray-800 p-4 rounded-xl border border-gray-600 w-full max-w-2xl">
                       <div className="flex flex-col items-center">
-                        <p className="text-gray-300 font-bold mb-2 text-sm">
-                          店員さんになって答えよう！ ({practiceIndex + 1}/{menuItems.length}： {currentItem?.ja})
-                        </p>
-
-                        {/* お客さんの質問 */}
-                        <div className="flex items-center justify-center gap-2 mb-3 bg-indigo-900/60 px-4 py-2 rounded-full border border-indigo-400">
-                          <span className="text-indigo-200 text-sm font-bold">お客さん：</span>
-                          <span className="text-white font-note text-xl md:text-2xl font-bold">How much is it?</span>
-                          <button onClick={() => speak("How much is it?")} className="bg-indigo-500 hover:bg-indigo-400 text-white w-8 h-8 rounded-full text-sm flex items-center justify-center shadow">🔊</button>
+                        {/* 進捗と役割バッジ */}
+                        <div className="flex flex-wrap items-center justify-center gap-2 mb-2">
+                          <span className="text-xs font-bold bg-gray-700 text-gray-200 px-3 py-1 rounded-full">
+                            れんしゅう {practiceIndex + 1} / {practiceSteps.length}
+                          </span>
+                          <span className="text-xs font-bold bg-gray-700 text-yellow-300 px-3 py-1 rounded-full">
+                            {currentPractice.categoryName}：{currentPractice.itemJa}
+                          </span>
+                          <span className={`text-xs font-bold text-white px-3 py-1 rounded-full ${currentPractice.roleColor}`}>
+                            {currentPractice.role}
+                          </span>
                         </div>
+
+                        <p className="text-gray-300 font-bold mb-2 text-xs md:text-sm">
+                          {currentPractice.hint}
+                        </p>
                         
-                        {/* 店員さんの答え */}
-                        <div className="mb-4 text-3xl md:text-4xl font-note leading-tight text-yellow-300 font-bold">
+                        {/* 練習する英文 */}
+                        <div className="mb-3 text-2xl md:text-4xl font-note leading-tight text-yellow-300 font-bold break-words">
                           {targetSentence}
                         </div>
 
                         <div className="flex items-center justify-center gap-4 mb-2">
-                          <button onClick={() => speak(targetSentence)} className="w-12 h-12 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-xl shadow-lg border-2 border-blue-300 flex items-center justify-center" title="答えの音声を聞く">🔊</button>
+                          <button onClick={() => speak(targetSentence)} className="w-12 h-12 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-xl shadow-lg border-2 border-blue-300 flex items-center justify-center" title="お手本の音声を聞く">🔊</button>
                           
                           <button onClick={() => {
-                            startListening(targetSentence, 
-                             () => { 
-                               if (practiceIndex < menuItems.length - 1) {
-                                 setFeedbackMsg("Good! つぎの食べ物も答えてみよう！");
-                                 setPracticeIndex(prev => prev + 1);
-                               } else {
-                                 setLocalVoiceCleared(true);
-                                 if (!viewingWork.hasPlayedGame) {
-                                   setFeedbackMsg("Great! 🎉 ゲームができるようになったよ！"); 
-                                   setCanPlayGame(true); 
-                                   updateWorkGameStatus(viewingWork.date);
-                                 } else {
-                                   setFeedbackMsg("Great! 🎉 (このスライドでのゲームはプレイ済みだよ)");
-                                 }
-                               }
-                               setSlideFailCount(0); 
-                             }, 
-                             () => { setSlideFailCount(prev => prev + 1); }
+                            startListening(
+                              targetSentence, 
+                              () => advancePracticeStep(false), 
+                              () => setSlideFailCount(prev => prev + 1)
                             );
                           }} disabled={isListening} className={`w-16 h-16 rounded-full shadow-lg text-2xl ${isListening ? 'bg-red-500 animate-pulse' : 'bg-teal-500 hover:bg-teal-600'} text-white transition flex items-center justify-center border-2 border-white`}>🎤</button>
                           
                           {slideFailCount >= 3 && (
-                            <button onClick={() => { 
-                              if (practiceIndex < menuItems.length - 1) {
-                                setFeedbackMsg("3回がんばったね！ 次へ進もう！");
-                                setPracticeIndex(prev => prev + 1);
-                              } else {
-                                setLocalVoiceCleared(true);
-                                if (!viewingWork.hasPlayedGame) {
-                                  setFeedbackMsg("3回がんばったね！ ゲームができるようになったよ！");
-                                  setCanPlayGame(true); 
-                                  updateWorkGameStatus(viewingWork.date);
-                                } else {
-                                  setFeedbackMsg("3回がんばったね！ (プレイ済み)");
-                                }
-                              }
-                              setSlideFailCount(0);
-                            }} className="text-sm bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-full transition shadow border border-green-500">🌟 特別クリア</button>
+                            <button onClick={() => advancePracticeStep(true)} className="text-sm bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-full transition shadow border border-green-500">🌟 特別クリア</button>
                           )}
                         </div>
-                        <p className="text-gray-300 font-bold text-xs">{isListening ? "はなしてね..." : "マイクで正しく答えられると、次へ進めるよ！"}</p>
-                        {feedbackMsg && <p className={feedbackMsg.includes("エラー") || feedbackMsg.includes("おしい") || feedbackMsg.includes("マイクが") ? "text-yellow-400 font-bold mt-2 whitespace-pre-line text-sm" : "text-green-400 font-bold mt-2 text-sm"}>{feedbackMsg}</p>}
+                        <p className="text-gray-300 font-bold text-xs">{isListening ? "はなしてね..." : "マイクをおして発音できると、つぎへ進めるよ！"}</p>
+                        {feedbackMsg && <p className={feedbackMsg.includes("エラー") || feedbackMsg.includes("おしい") || feedbackMsg.includes("マイクが") || feedbackMsg.includes("開始できません") ? "text-yellow-400 font-bold mt-2 whitespace-pre-line text-sm" : "text-green-400 font-bold mt-2 text-sm"}>{feedbackMsg}</p>}
                       </div>
                     </div>
                   ) : (
-                    <div className="animate-bounce-in w-full max-w-2xl">
-                      <div className="flex flex-wrap justify-center gap-4 mb-4">
-                        {menuItems.map((m, i) => (
-                          <div key={i} className="bg-gray-800 px-4 py-2 rounded-xl border border-gray-600">
-                            <span className="text-gray-300 text-sm block">{m.en}</span>
-                            <span className="text-white text-xl md:text-2xl font-bold font-note">{m.sentence}</span>
-                          </div>
-                        ))}
+                    <div className="animate-bounce-in w-full max-w-3xl">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                        {menuItems.map((m, i) => {
+                          const { likeSentence, priceSentence } = getMenuItemSentences(m);
+                          return (
+                            <div key={i} className="bg-gray-800 px-3 py-2 rounded-xl border border-gray-600 text-left">
+                              <span className="text-indigo-300 text-xs font-bold block">{m.categoryLabel || INITIAL_INPUTS[i]?.label}</span>
+                              <span className="text-pink-300 text-base md:text-lg font-bold font-note block leading-snug">{likeSentence}</span>
+                              <span className="text-yellow-300 text-base md:text-lg font-bold font-note block leading-snug">{priceSentence}</span>
+                            </div>
+                          );
+                        })}
                       </div>
-                      <p className="text-green-400 font-bold text-xl mb-2 text-center">✨ 音声クリア！ ✨</p>
-                      {feedbackMsg && <p className="text-sm text-yellow-300 font-bold mb-4 text-center">{feedbackMsg}</p>}
+                      <p className="text-green-400 font-bold text-xl mb-1 text-center">✨ すべての音声クリア！ ✨</p>
+                      {feedbackMsg && <p className="text-sm text-yellow-300 font-bold mb-3 text-center">{feedbackMsg}</p>}
                       <button onClick={() => {
                          if (document.fullscreenElement) document.exitFullscreen(); 
                          setStep('HOME'); setStepHistory(['HOME']);
