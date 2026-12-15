@@ -819,9 +819,14 @@
       };
 
       const startListening = (targetSentence, onSuccess, onFail) => {
+        if (!navigator.onLine) {
+          setFeedbackMsg("⚠️ インターネットにつながっていません。\nネットに接続してからマイクをおしてね。");
+          setIsListening(false);
+          return;
+        }
         if (!SpeechRecognition) {
-          setFeedbackMsg("マイクが使えません。");
-          if (onFail) onFail();
+          setFeedbackMsg("⚠️ このブラウザではマイクの音声認識が使えません。");
+          setIsListening(false);
           return;
         }
         try {
@@ -830,8 +835,28 @@
           setIsListening(true);
           setFeedbackMsg("");
 
+          let handled = false;
+          const handleOffline = () => {
+            handled = true;
+            try { recognition.abort(); } catch (_) {}
+            setIsListening(false);
+            setFeedbackMsg("⚠️ インターネットが切断されました。\nネットに接続してからマイクをおしてね。");
+          };
+          window.addEventListener('offline', handleOffline);
+
+          const cleanup = () => {
+            window.removeEventListener('offline', handleOffline);
+            setIsListening(false);
+          };
+
           recognition.onresult = (event) => {
-            const rawTrans = event.results[0][0].transcript;
+            if (handled) return;
+            handled = true;
+            const rawTrans = (event.results[0] && event.results[0][0] ? event.results[0][0].transcript : "").trim();
+            if (!rawTrans) {
+              setFeedbackMsg("⚠️ 声が聞き取れませんでした。マイクに向かってはっきり話してね。");
+              return;
+            }
             const trans = normalizeSpeechText(rawTrans);
             const target = normalizeSpeechText(targetSentence);
             
@@ -852,13 +877,36 @@
               if (onFail) onFail();
             }
           };
-          recognition.onerror = () => { setFeedbackMsg("エラーがおきました。もう一度押してね。"); setIsListening(false); if (onFail) onFail(); };
-          recognition.onend = () => setIsListening(false);
+
+          recognition.onerror = (event) => {
+            if (handled) return;
+            handled = true;
+            cleanup();
+            const err = event && event.error ? event.error : '';
+            if (err === 'not-allowed' || err === 'service-not-allowed') {
+              setFeedbackMsg("⚠️ マイクの権限（許可）がオフになっています。\nブラウザの設定でマイクをオンにしてね。");
+            } else if (err === 'network' || !navigator.onLine) {
+              setFeedbackMsg("⚠️ インターネットにつながっていません。\nネット接続をかくにんしてからもう一度おしてね。");
+            } else if (err === 'audio-capture') {
+              setFeedbackMsg("⚠️ マイクが見つかりません。マイクの設定をかくにんしてね。");
+            } else if (err === 'no-speech') {
+              setFeedbackMsg("⚠️ 声が聞き取れませんでした。マイクに向かってはっきり話してね。");
+            } else if (err === 'aborted') {
+              setFeedbackMsg("⚠️ 音声の読み取りが中断されました。もう一度おしてね。");
+            } else {
+              setFeedbackMsg("⚠️ エラーがおきました。マイクやネット接続をかくにんしてもう一度おしてね。");
+            }
+            // 権限オフ・ネット切断・無音などのエラー時は失敗回数（onFail）にカウントしない
+          };
+
+          recognition.onend = () => {
+            cleanup();
+          };
+
           recognition.start();
         } catch (e) {
-          setFeedbackMsg("音声認識を開始できませんでした。");
+          setFeedbackMsg("⚠️ 音声認識を開始できませんでした。マイクの設定やネット接続をかくにんしてね。");
           setIsListening(false);
-          if (onFail) onFail();
         }
       };
 
@@ -1429,7 +1477,11 @@
                         </div>
                       )}
 
-                      {feedbackMsg && <p className="text-blue-600 font-bold mb-3 whitespace-pre-line text-sm">{feedbackMsg}</p>}
+                      {feedbackMsg && (
+                        <p className={`${feedbackMsg.includes("⚠️") || feedbackMsg.includes("おしい") ? "text-red-500" : "text-blue-600"} font-bold mb-3 whitespace-pre-line text-sm`}>
+                          {feedbackMsg}
+                        </p>
+                      )}
 
                       <button onClick={() => { setFeedbackMsg(""); setGachaState(null); }} className="text-gray-500 underline font-bold mt-2 block w-full bg-gray-100 py-2 rounded-lg hover:bg-gray-200 text-sm">
                         スキップしておわる
@@ -1497,6 +1549,10 @@
                     
                     <div className="flex items-center gap-3 mb-3">
                       <button onClick={() => {
+                        if (!navigator.onLine) {
+                          setErrorMsg("インターネットにつながっていません。ネットに接続するか、キーボードで入力してね。");
+                          return;
+                        }
                         if (!SpeechRecognition) {
                           setErrorMsg("このブラウザではマイクが使えません。キーボードで入力してね。");
                           return;
@@ -1512,8 +1568,15 @@
                             newInputs[idx].action = trans;
                             setInputs(newInputs);
                           };
-                          recognition.onerror = () => {
-                            setErrorMsg("マイクの読み取りに失敗しました。もう一度ためしてね。");
+                          recognition.onerror = (event) => {
+                            const err = event && event.error ? event.error : '';
+                            if (err === 'not-allowed' || err === 'service-not-allowed') {
+                              setErrorMsg("マイクの権限（許可）がオフになっています。ブラウザの設定でマイクをオンにしてね。");
+                            } else if (err === 'network' || !navigator.onLine) {
+                              setErrorMsg("インターネットにつながっていません。ネット接続をかくにんしてね。");
+                            } else {
+                              setErrorMsg("マイクの読み取りに失敗しました。もう一度ためしてね。");
+                            }
                             setListeningIdx(null);
                           };
                           recognition.onend = () => setListeningIdx(null);
@@ -2008,7 +2071,7 @@
                           )}
                         </div>
                         <p className="text-gray-300 font-bold text-xs">{isListening ? "はなしてね..." : "マイクをおして発音できると、つぎへ進めるよ！"}</p>
-                        {feedbackMsg && <p className={feedbackMsg.includes("エラー") || feedbackMsg.includes("おしい") || feedbackMsg.includes("マイクが") || feedbackMsg.includes("開始できません") ? "text-yellow-400 font-bold mt-2 whitespace-pre-line text-sm" : "text-green-400 font-bold mt-2 text-sm"}>{feedbackMsg}</p>}
+                        {feedbackMsg && <p className={feedbackMsg.includes("⚠️") || feedbackMsg.includes("エラー") || feedbackMsg.includes("おしい") || feedbackMsg.includes("マイクが") || feedbackMsg.includes("開始できません") ? "text-yellow-400 font-bold mt-2 whitespace-pre-line text-sm" : "text-green-400 font-bold mt-2 text-sm"}>{feedbackMsg}</p>}
                       </div>
                     </div>
                   ) : (
